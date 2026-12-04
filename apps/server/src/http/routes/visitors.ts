@@ -194,19 +194,21 @@ export function buildVisitorsRouter(deps: AppDeps): Router {
         }
       >(
         `SELECT v.*,
-                COALESCE(x.served_at, c.activated_at, c.created_at) AS served_at,
+                COALESCE(
+                  (SELECT MAX(m.created_at) FROM messages m
+                     WHERE m.conversation_id = c.id AND m.sender_type = 'AGENT'),
+                  c.activated_at, c.created_at) AS served_at,
                 c.id AS conv_id, c.status AS conv_status,
                 c.assigned_user_id AS conv_assignee, u.name AS conv_agent,
                 (SELECT COUNT(*) FROM conversations cc WHERE cc.visitor_id = v.id) AS n_chats
            FROM conversations c
            JOIN visitors v ON v.id = c.visitor_id
            LEFT JOIN users u ON u.id = c.assigned_user_id
-           LEFT JOIN (SELECT conversation_id, MAX(created_at) AS served_at
-                        FROM messages WHERE sender_type = 'AGENT' GROUP BY conversation_id) x
-             ON x.conversation_id = c.id
           WHERE c.status IN ('WAITING', 'OFFERED', 'ACTIVE')
             AND c.assigned_user_id IS NOT NULL
-            AND (x.served_at IS NOT NULL OR c.status IN ('OFFERED', 'ACTIVE'))
+            AND (c.status IN ('OFFERED', 'ACTIVE')
+                 OR EXISTS (SELECT 1 FROM messages m
+                              WHERE m.conversation_id = c.id AND m.sender_type = 'AGENT'))
             AND c.website_id IN (${placeholders(scoped.length)})${cScope}
           ORDER BY served_at DESC
           LIMIT ?`,
