@@ -13,6 +13,7 @@ import {
   type UserRow,
 } from '../../core/auth.js';
 import { ipAllowed, reqIp } from '../../core/ip.js';
+import { loginRateLimit } from '../../core/ratelimit.js';
 import {
   HttpError,
   accessibleWebsiteRows,
@@ -43,8 +44,14 @@ export function buildAuthRouter(deps: AppDeps): Router {
     h(async (req, res) => {
       const email = requireString(req.body?.email, 'email', 255).toLowerCase();
       const password = requireString(req.body?.password, 'password', 255);
+      const rlKey = `${reqIp(req)}|${email}`;
+      if (!loginRateLimit.allow(rlKey)) {
+        res.status(429).json({ error: 'Too many attempts. Please wait a few minutes and try again.' });
+        return;
+      }
       const user = await deps.db.get<UserRow>('SELECT * FROM users WHERE email = ?', [email]);
       if (!user || !verifyPassword(password, user.password_hash)) {
+        loginRateLimit.fail(rlKey);
         res.status(401).json({ error: 'Invalid email or password' });
         return;
       }
@@ -57,6 +64,7 @@ export function buildAuthRouter(deps: AppDeps): Router {
         });
         return;
       }
+      loginRateLimit.reset(rlKey);
       const token = signAgentToken(deps.config, user.id, user.role);
       res.json({ token, user: toUserPublic(user) });
     }),

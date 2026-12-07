@@ -47,7 +47,7 @@ export function verifyToken<T extends AgentTokenPayload | VisitorTokenPayload>(
   token: string,
 ): T | null {
   try {
-    return jwt.verify(token, config.jwtSecret) as T;
+    return jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] }) as T;
   } catch {
     return null;
   }

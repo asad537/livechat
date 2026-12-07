@@ -186,7 +186,7 @@ export function buildFilesRouter(deps: AppDeps): Router {
   fs.mkdirSync(quarantineDir, { recursive: true });
   fs.mkdirSync(privateDir, { recursive: true });
 
-  const upload = multer({ storage: multer.memoryStorage() });
+  const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_FILE_BYTES } });
 
   router.post('/api/uploads', upload.single('file'), async (req: Request, res: Response) => {
     try {

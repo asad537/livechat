@@ -29,7 +29,7 @@ export function localCountry(ip: string | null | undefined): string | null {
 /** Real client IP for a socket (proxy-aware). */
 export function clientIp(socket: Socket): string | null {
   const fwd = socket.handshake.headers['x-forwarded-for'];
-  const first = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(',')[0]?.trim();
+  const first = (Array.isArray(fwd) ? fwd.join(',') : fwd)?.split(',').map((s) => s.trim()).filter(Boolean).pop(); // right-most = Caddy's real peer (left is spoofable)
   const raw = first || socket.handshake.address || '';
   const ip = raw.replace(/^::ffff:/i, '').trim();
   return ip.length > 0 ? ip.slice(0, 64) : null;
@@ -41,7 +41,7 @@ export function httpClientIp(req: {
   socket?: { remoteAddress?: string | null };
 }): string | null {
   const fwd = req.headers['x-forwarded-for'];
-  const first = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(',')[0]?.trim();
+  const first = (Array.isArray(fwd) ? fwd.join(',') : fwd)?.split(',').map((s) => s.trim()).filter(Boolean).pop(); // right-most = Caddy's real peer (left is spoofable)
   const raw = first || req.socket?.remoteAddress || '';
   const ip = raw.replace(/^::ffff:/i, '').trim();
   return ip.length > 0 ? ip.slice(0, 64) : null;

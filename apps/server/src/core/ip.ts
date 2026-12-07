@@ -17,7 +17,7 @@ export function normalizeIp(raw: string | null | undefined): string {
 /** Client IP from an Express request (proxy-aware). */
 export function reqIp(req: Request): string {
   const fwd = req.headers['x-forwarded-for'];
-  const first = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(',')[0]?.trim();
+  const first = (Array.isArray(fwd) ? fwd.join(',') : fwd)?.split(',').map((s) => s.trim()).filter(Boolean).pop(); // right-most = Caddy's real peer (left is spoofable)
   const raw = first || req.socket?.remoteAddress || '';
   return normalizeIp(raw);
 }

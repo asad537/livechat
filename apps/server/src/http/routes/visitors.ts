@@ -183,7 +183,10 @@ export function buildVisitorsRouter(deps: AppDeps): Router {
       // or simply into Chat History if they left. Sort by whichever is more
       // recent: the last agent message, or the assignment/creation timestamp
       // (so a just-claimed chat with no message still floats to the top).
-      const rows = await deps.db.all<
+      const rows = await deps.cache.wrap(
+        `served:${scoped.slice().sort().join(',')}:${limit}`,
+        5000,
+        () => deps.db.all<
         VisitorRow & {
           served_at: string;
           n_chats: number;
@@ -213,6 +216,7 @@ export function buildVisitorsRouter(deps: AppDeps): Router {
           ORDER BY served_at DESC
           LIMIT ?`,
         [...scoped, limit],
+        ),
       );
 
       res.json({
